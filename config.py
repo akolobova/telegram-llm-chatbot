@@ -49,6 +49,5 @@ class BotConfig(BaseModel):
         """Check if a phone number is authorized."""
         normalized_phone = phone.lstrip('+')
         normalized_authorized = [p.lstrip('+') for p in self.authorized_phones]
-        return 
-            normalized_phone in normalized_authorized
+        return normalized_phone in normalized_authorized
 

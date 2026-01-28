@@ -50,13 +50,13 @@ async def main():
         bot = TelegramBot(config)
 
 
-            logger.info("Bot initialized successfully. Starting polling...")
-            await bot.start_polling()
+        logger.info("Bot initialized successfully. Starting polling...")
+        await bot.start_polling()
 
 
-        except KeyboardInterrupt:
+    except KeyboardInterrupt:
             logger.info("Bot stopped by user")
-        except Exception as e:
+    except Exception as e:
             logger.error(f"Unexpected error: {e}")
             sys.exit(1)
 
