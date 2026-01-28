@@ -1,8 +1,7 @@
 import logging
-from typing import Optional
 
 
-from aiogram import Bot, Dispatcher, types
+from aiogram import Bot, Dispatcher
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
@@ -12,6 +11,7 @@ from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup
 from auth_service import AuthorizationService
 from config import BotConfig
 from llm_service import LLMService
+from message_splitter import split_message, TELEGRAM_MESSAGE_LIMIT
 
 
 logging.basicConfig(level=logging.INFO)
@@ -138,19 +138,28 @@ class TelegramBot:
         await self.bot.send_chat_action(message.chat.id, "typing")
 
 
-        response = await self.llm_service.get_response(user_question)
+        response = await self.llm_service.get_response(
+            user_question, chat_id=message.chat.id
+        )
 
 
         if response:
             try:
-                await message.answer(response, parse_mode="HTML")
+                # Split long messages to avoid Telegram's 4096 char limit
+                chunks = split_message(response)
+                for chunk in chunks:
+                    try:
+                        await message.answer(chunk, parse_mode="HTML")
+                    except Exception:
+                        await message.answer(chunk)
             except Exception as parse_error:
                 logger.error("Error parsing response: %s", parse_error)
-                await message.answer(response)
+                await message.answer(response[:TELEGRAM_MESSAGE_LIMIT])
         else:
             logger.error("No response from LLM: %s", response)
             await message.answer(
-                "❌ Извините, произошла ошибка при обработке вашего вопроса.\nПопробуйте еще раз или обратитесь к администратору."
+                "❌ Извините, произошла ошибка при обработке вашего вопроса.\n"
+                "Попробуйте еще раз или обратитесь к администратору."
             )
 
 
